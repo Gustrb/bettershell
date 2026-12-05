@@ -30,6 +30,10 @@ static void lisp_real__can_build_a_double_literal(void)
   struct lisp_value_t d = lisp_real_new(10.5);
   TEST_ASSERT_EQUAL_UINT8(lisp_tag_real, d.tag);
   TEST_ASSERT_DOUBLE_WITHIN(epsilon, 10.5, d.as.real);
+
+  d = lisp_real_new(NAN);
+  TEST_ASSERT_EQUAL_UINT8(lisp_tag_real, d.tag);
+  TEST_ASSERT_DOUBLE_IS_NAN(d.as.real);
 }
 
 static void lisp_nil__can_build_a_nil_value(void)
