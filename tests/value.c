@@ -1,6 +1,8 @@
-#include "value.h"
-#include "unity.h"
-#include "unity_internals.h"
+#include <value.h>
+#include <unity.h>
+#include <unity_internals.h>
+
+#include <limits.h>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -11,6 +13,10 @@ static void lisp_integer__can_build_an_integer_literal(void)
 
   TEST_ASSERT_EQUAL_UINT8(lisp_tag_integer, i.tag);
   TEST_ASSERT_EQUAL_INT64(10, i.as.integer);
+
+  i = lisp_integer_new(INT64_MAX);
+  TEST_ASSERT_EQUAL_UINT8(lisp_tag_integer, i.tag);
+  TEST_ASSERT_EQUAL_INT64(INT64_MAX, i.as.integer);
 }
 
 static void lisp_nil__can_build_a_nil_value(void)
