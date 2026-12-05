@@ -45,6 +45,17 @@ static void lisp_real__can_build_a_double_literal(void)
   TEST_ASSERT_DOUBLE_IS_NEG_INF(d.as.real);
 }
 
+static void lisp_bool__can_build_boolean_values(void)
+{
+  struct lisp_value_t b = lisp_true();
+  TEST_ASSERT_EQUAL_UINT8(lisp_tag_boolean, b.tag);
+  TEST_ASSERT_EQUAL_UINT8(1, b.as.boolean);
+
+  b = lisp_false();
+  TEST_ASSERT_EQUAL_UINT8(lisp_tag_boolean, b.tag);
+  TEST_ASSERT_EQUAL_UINT8(0, b.as.boolean);
+}
+
 static void lisp_nil__can_build_a_nil_value(void)
 {
   struct lisp_value_t n = lisp_nil();
@@ -58,5 +69,6 @@ int main(void)
   RUN_TEST(lisp_integer__can_build_an_integer_literal);
   RUN_TEST(lisp_real__can_build_a_double_literal);
   RUN_TEST(lisp_nil__can_build_a_nil_value);
+  RUN_TEST(lisp_bool__can_build_boolean_values);
   return UNITY_END();
 }
