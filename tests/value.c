@@ -17,6 +17,10 @@ static void lisp_integer__can_build_an_integer_literal(void)
   i = lisp_integer_new(INT64_MAX);
   TEST_ASSERT_EQUAL_UINT8(lisp_tag_integer, i.tag);
   TEST_ASSERT_EQUAL_INT64(INT64_MAX, i.as.integer);
+
+  i = lisp_integer_new(INT64_MIN);
+  TEST_ASSERT_EQUAL_UINT8(lisp_tag_integer, i.tag);
+  TEST_ASSERT_EQUAL_INT64(INT64_MIN, i.as.integer);
 }
 
 static void lisp_nil__can_build_a_nil_value(void)
