@@ -4,6 +4,8 @@
 
 #include <limits.h>
 
+#define epsilon 0.000001
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -23,10 +25,17 @@ static void lisp_integer__can_build_an_integer_literal(void)
   TEST_ASSERT_EQUAL_INT64(INT64_MIN, i.as.integer);
 }
 
+static void lisp_real__can_build_a_double_literal(void)
+{
+  struct lisp_value_t d = lisp_real_new(10.5);
+  TEST_ASSERT_EQUAL_UINT8(lisp_tag_real, d.tag);
+  TEST_ASSERT_DOUBLE_WITHIN(epsilon, 10.5, d.as.real);
+}
+
 static void lisp_nil__can_build_a_nil_value(void)
 {
   struct lisp_value_t n = lisp_nil();
-  
+
   TEST_ASSERT_EQUAL_UINT8(lisp_tag_nil, n.tag);
 }
 
@@ -34,6 +43,7 @@ int main(void)
 {
   UNITY_BEGIN();
   RUN_TEST(lisp_integer__can_build_an_integer_literal);
+  RUN_TEST(lisp_real__can_build_a_double_literal);
   RUN_TEST(lisp_nil__can_build_a_nil_value);
   return UNITY_END();
 }
