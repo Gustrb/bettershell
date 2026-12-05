@@ -63,12 +63,21 @@ static void lisp_nil__can_build_a_nil_value(void)
   TEST_ASSERT_EQUAL_UINT8(lisp_tag_nil, n.tag);
 }
 
+static void lisp_unit__can_build_a_unit_value(void)
+{
+  struct lisp_value_t n = lisp_unit();
+
+  TEST_ASSERT_EQUAL_UINT8(lisp_tag_unit, n.tag);
+}
+
 int main(void)
 {
   UNITY_BEGIN();
   RUN_TEST(lisp_integer__can_build_an_integer_literal);
   RUN_TEST(lisp_real__can_build_a_double_literal);
-  RUN_TEST(lisp_nil__can_build_a_nil_value);
   RUN_TEST(lisp_bool__can_build_boolean_values);
+
+  RUN_TEST(lisp_nil__can_build_a_nil_value);
+  RUN_TEST(lisp_unit__can_build_a_unit_value);
   return UNITY_END();
 }
