@@ -22,14 +22,16 @@ struct lisp_value_t {
 };
 
 static struct lisp_value_t global_nil   = (struct lisp_value_t) {.tag=lisp_tag_nil};
+static struct lisp_value_t global_unit  = (struct lisp_value_t) {.tag=lisp_tag_unit};
 static struct lisp_value_t global_true  = (struct lisp_value_t) {.tag=lisp_tag_boolean, .as.boolean = 1};
 static struct lisp_value_t global_false = (struct lisp_value_t) {.tag=lisp_tag_boolean, .as.boolean = 0};
 
 #define lisp_integer_new(i) ((struct lisp_value_t){.tag=lisp_tag_integer, .as.integer=i})
 #define lisp_real_new(r)    ((struct lisp_value_t){.tag=lisp_tag_real, .as.real=r})
 
-#define lisp_nil() (global_nil)
-#define lisp_true() (global_true)
+#define lisp_nil()   (global_nil)
+#define lisp_true()  (global_true)
 #define lisp_false() (global_false)
+#define lisp_unit()  (global_unit)
 
 #endif
