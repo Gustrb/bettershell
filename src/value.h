@@ -1,0 +1,29 @@
+#ifndef LISP_VALUE_H
+#define LISP_VALUE_H
+
+#include <stdint.h>
+
+#define lisp_tag_integer  0x00
+#define lisp_tag_real     0x01
+#define lisp_tag_boolean  0x02
+#define lisp_tag_uinteger 0x03
+#define lisp_tag_nil      0x04
+#define lisp_tag_unit     0x05
+
+struct lisp_value_t {
+  uint8_t tag;
+
+  union {
+    int64_t  integer;
+    double   real;
+    uint8_t  boolean;
+    uint32_t unsigned_integer;
+  } as;
+};
+
+static struct lisp_value_t global_nil = (struct lisp_value_t) {.tag=lisp_tag_nil};
+
+#define lisp_integer_new(i) ((struct lisp_value_t){.tag=lisp_tag_integer, .as.integer=i})
+#define lisp_nil() (global_nil)
+
+#endif

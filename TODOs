@@ -1,0 +1,105 @@
+BetterShell implementation roadmap
+
+Work one checkbox at a time. After each change, run its Unity target and
+make test. Once the REPL exists, try the example at the end of each phase.
+The Lisp examples are checkpoints. Their syntax can evolve as you implement them.
+
+0.1 — Runtime from C
+
+[ ] 1.1 Primitive values. Start in src/value.h and src/value.c. Use a
+    tagged union with inline int64_t, double, bool, and uint32_t payloads
+    and tag-only nil and unit. Add constructors, type inspection, and
+    accessors. Exercise all six types in tests/value.c with make test-value.
+    Check INT64_MIN, INT64_MAX, a non-ASCII character, and distinct tags
+    for false, nil, and unit. These operations require no heap allocation.
+[ ] 1.2 Managed slots. Build one aligned 256 KiB mmap-backed arena first.
+    Test alignment, slot reuse, and address-to-arena lookup. Then add
+    power-of-two size classes and a dedicated path for large allocations.
+    Use one allocator for objects and payloads, with a descriptor header
+    in each allocation. Test the size-class boundaries and empty arena release.
+[ ] 1.3 Pairs and byte-backed objects. Add mutable cons cells, then strings
+    and named symbols. Test car/cdr, dotted pairs, and two objects sharing a
+    managed payload. Defer symbol interning.
+[ ] 1.4 Collection. Add non-moving mark-and-sweep with allocation and mark
+    bitmaps, descriptor-based tracing, and an iterative mark worklist. First
+    collect on explicit request. Test a deep list, an unreachable cycle,
+    stable addresses, and a payload that outlives one of its referring objects.
+[ ] 1.5 Roots and safepoints. Register temporary roots with a scoped shadow
+    stack. Enable collection at managed allocation boundaries. Define when
+    new objects become safe to trace. Stress constructors by forcing collection
+    at every allocation and verify that roots unwind on error paths.
+[ ] 1.6 Equality. Implement eq? and cycle-aware equal?. Test shared pairs,
+    equal and unequal cycles, and distinct symbols with the same name as
+    appropriate for name-based lookup.
+
+    Try from C: construct and inspect a list containing the integer 42.
+
+0.2 — Read-print REPL
+
+[ ] 2.1 Read one atom. Start with integers, then add the other literal
+    types and symbols. Test malformed input and clean EOF.
+[ ] 2.2 Read lists. Add nested forms, dotted pairs, and quote shorthand in
+    that order. Test truncated input and extra closing parentheses.
+[ ] 2.3 Print values. Round-trip atoms and lists and handle cyclic pairs
+    without hanging.
+[ ] 2.4 Add a small executable and a read-print loop. Verify it can report
+    a read error and accept another expression.
+
+    Try: '(1 2 3) prints (quote (1 2 3)).
+
+0.3 — Calculator
+
+[ ] 3.1 Step the CESK-inspired evaluator with EVAL, RETURN, APPLY, HALT,
+    and FAULT states. Start by evaluating a literal. Keep the machine's
+    live values visible to the collector.
+[ ] 3.2 Add environments with open addressing and linear probing. Resolve
+    bindings by name. Test colliding keys, resize, parent lookup, and shadowing.
+[ ] 3.3 Evaluate a builtin call. Use explicit continuation frames for the
+    operator and operands. Add + and * and test nested calls, wrong arity,
+    and wrong argument types.
+[ ] 3.4 Add quote, define, and if. Keep top-level bindings across REPL
+    inputs. Test that only #f is false and only the selected branch runs.
+
+    Try: (+ 1 (* 2 3)) returns 7. Define x as 10, then (* x 5) returns 50.
+
+0.4 — Functional Lisp
+
+[ ] 4.1 Add lambda and application. Store parameters, body, and captured
+    environment in each closure. Test an escaping closure and lexical shadowing.
+[ ] 4.2 Add recursive functions and verify that tail calls keep continuation
+    depth bounded. Exercise the evaluator with collection forced during calls.
+[ ] 4.3 Add function-definition shorthand once lambda works.
+
+    Try: (define (square x) (* x x)), then (square 12) returns 144.
+
+0.5 — Extensible Lisp
+
+[ ] 5.1 Build list helpers from existing primitives. Implement map in Lisp
+    and test empty lists and user-defined callbacks.
+[ ] 5.2 Load a Lisp source file into a fresh or existing top-level environment.
+    Test that a loaded function can call a previously defined function.
+[ ] 5.3 Add a small macro-expansion step once ordinary evaluation is stable.
+    Test one macro with an operand that must be evaluated only once.
+
+    Try: (map square '(1 2 3 4)) returns (1 4 9 16).
+
+0.6 — Lisp shell
+
+[ ] 6.1 Run a single external command with an argv vector. Expose exit
+    status and test argument boundaries, missing commands, and nonzero exits.
+[ ] 6.2 Connect two commands with a pipe. Test output, EOF, descriptor
+    cleanup, and reaping both children.
+[ ] 6.3 Extend the same pipeline to three or more commands. Make stage
+    failures inspectable and distinguish a Lisp error value from a machine fault.
+
+    Try: pass a local log file through cat and grep and inspect the result.
+
+0.7 — Typed Lisp shell
+
+[ ] 7.1 Add annotations for a small set of types and check an annotated
+    function. Accept square on integers and reject an incompatible argument.
+[ ] 7.2 Experiment with gradual checking at function and pipeline boundaries.
+    Test a successful pipeline and a stage that reports an error.
+
+Revisit compilation and full job control after the interpreter and basic
+pipelines are usable.

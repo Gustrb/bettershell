@@ -1,0 +1,3 @@
+[submodule "cstdx"]
+	path = cstdx
+	url = git@github.com:Gustrb/cstdx.git

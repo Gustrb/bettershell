@@ -1,0 +1,29 @@
+#include "value.h"
+#include "unity.h"
+#include "unity_internals.h"
+
+void setUp(void) {}
+void tearDown(void) {}
+
+static void lisp_integer__can_build_an_integer_literal(void)
+{
+  struct lisp_value_t i = lisp_integer_new(10);
+
+  TEST_ASSERT_EQUAL_UINT8(lisp_tag_integer, i.tag);
+  TEST_ASSERT_EQUAL_INT64(10, i.as.integer);
+}
+
+static void lisp_nil__can_build_a_nil_value(void)
+{
+  struct lisp_value_t n = lisp_nil();
+  
+  TEST_ASSERT_EQUAL_UINT8(lisp_tag_nil, n.tag);
+}
+
+int main(void)
+{
+  UNITY_BEGIN();
+  RUN_TEST(lisp_integer__can_build_an_integer_literal);
+  RUN_TEST(lisp_nil__can_build_a_nil_value);
+  return UNITY_END();
+}
