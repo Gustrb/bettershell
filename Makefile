@@ -8,7 +8,8 @@ LIB     := $(BUILD)/libbettershell.a
 
 UNITY_DIR := vendor/unity
 UNITY_OBJ := $(BUILD)/vendor/unity.o
-TEST_CFLAGS := $(CFLAGS) -I$(UNITY_DIR)
+UNITY_FLAGS := -I$(UNITY_DIR) -DUNITY_INCLUDE_DOUBLE
+TEST_CFLAGS := $(CFLAGS) $(UNITY_FLAGS)
 
 # Ignore empty scaffolding files until they contain code.
 SRCS      := $(shell for f in $(wildcard src/*.c); do if [ -s "$$f" ]; then echo "$$f"; fi; done)
@@ -30,9 +31,9 @@ $(OBJDIR)/%.o: src/%.c
 	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
 # Build vendored Unity without the project's strict warning flags.
-$(UNITY_OBJ): $(UNITY_DIR)/unity.c $(UNITY_DIR)/unity.h $(UNITY_DIR)/unity_internals.h
+$(UNITY_OBJ): $(UNITY_DIR)/unity.c $(UNITY_DIR)/unity.h $(UNITY_DIR)/unity_internals.h Makefile
 	@mkdir -p $(@D)
-	$(CC) -I$(UNITY_DIR) -std=c11 -g -c $< -o $@
+	$(CC) $(UNITY_FLAGS) -std=c11 -g -c $< -o $@
 
 $(TESTDIR)/%: tests/%.c $(LIB) $(UNITY_OBJ)
 	@mkdir -p $(@D)
