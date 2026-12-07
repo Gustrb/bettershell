@@ -21,9 +21,28 @@ struct lisp_value_t {
   } as;
 };
 
-static struct lisp_value_t global_nil = (struct lisp_value_t) {.tag=lisp_tag_nil};
+static struct lisp_value_t global_nil   = (struct lisp_value_t) {.tag=lisp_tag_nil};
+static struct lisp_value_t global_unit  = (struct lisp_value_t) {.tag=lisp_tag_unit};
+static struct lisp_value_t global_true  = (struct lisp_value_t) {.tag=lisp_tag_boolean, .as.boolean = 1};
+static struct lisp_value_t global_false = (struct lisp_value_t) {.tag=lisp_tag_boolean, .as.boolean = 0};
 
 #define lisp_integer_new(i) ((struct lisp_value_t){.tag=lisp_tag_integer, .as.integer=i})
-#define lisp_nil() (global_nil)
+#define lisp_real_new(r)    ((struct lisp_value_t){.tag=lisp_tag_real, .as.real=r})
+#define lisp_uint_new(u)    ((struct lisp_value_t){.tag=lisp_tag_uinteger, .as.unsigned_integer=u})
+
+#define lisp_nil()   (global_nil)
+#define lisp_true()  (global_true)
+#define lisp_false() (global_false)
+#define lisp_unit()  (global_unit)
+
+#define __lisp_value_is(v, t) (v.tag == t)
+
+#define lisp_value_is_integer(v)  (__lisp_value_is(v, lisp_tag_integer))
+#define lisp_value_is_real(v)     (__lisp_value_is(v, lisp_tag_real))
+#define lisp_value_is_boolean(v)  (__lisp_value_is(v, lisp_tag_boolean))
+#define lisp_value_is_uinteger(v) (__lisp_value_is(v, lisp_tag_uinteger))
+#define lisp_value_is_nil(v)      (__lisp_value_is(v, lisp_tag_nil))
+#define lisp_value_is_unit(v)     (__lisp_value_is(v, lisp_tag_unit))
+
 
 #endif
