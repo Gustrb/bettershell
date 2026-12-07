@@ -35,4 +35,14 @@ static struct lisp_value_t global_false = (struct lisp_value_t) {.tag=lisp_tag_b
 #define lisp_false() (global_false)
 #define lisp_unit()  (global_unit)
 
+#define __lisp_value_is(v, t) (v.tag == t)
+
+#define lisp_value_is_integer(v)  (__lisp_value_is(v, lisp_tag_integer))
+#define lisp_value_is_real(v)     (__lisp_value_is(v, lisp_tag_real))
+#define lisp_value_is_boolean(v)  (__lisp_value_is(v, lisp_tag_boolean))
+#define lisp_value_is_uinteger(v) (__lisp_value_is(v, lisp_tag_uinteger))
+#define lisp_value_is_nil(v)      (__lisp_value_is(v, lisp_tag_nil))
+#define lisp_value_is_unit(v)     (__lisp_value_is(v, lisp_tag_unit))
+
+
 #endif
