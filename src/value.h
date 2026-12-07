@@ -28,6 +28,7 @@ static struct lisp_value_t global_false = (struct lisp_value_t) {.tag=lisp_tag_b
 
 #define lisp_integer_new(i) ((struct lisp_value_t){.tag=lisp_tag_integer, .as.integer=i})
 #define lisp_real_new(r)    ((struct lisp_value_t){.tag=lisp_tag_real, .as.real=r})
+#define lisp_uint_new(u)    ((struct lisp_value_t){.tag=lisp_tag_uinteger, .as.unsigned_integer=u})
 
 #define lisp_nil()   (global_nil)
 #define lisp_true()  (global_true)
