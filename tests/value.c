@@ -86,6 +86,18 @@ static void lisp_unit__can_build_a_unit_value(void)
   TEST_ASSERT_EQUAL_UINT8(lisp_tag_unit, n.tag);
 }
 
+static void lisp_value__can_be_checked(void)
+{
+  struct lisp_value_t a = lisp_integer_new(10);
+
+  TEST_ASSERT_TRUE(lisp_value_is_integer(a));
+  TEST_ASSERT_FALSE(lisp_value_is_real(a));
+  TEST_ASSERT_FALSE(lisp_value_is_boolean(a));
+  TEST_ASSERT_FALSE(lisp_value_is_uinteger(a));
+  TEST_ASSERT_FALSE(lisp_value_is_nil(a));
+  TEST_ASSERT_FALSE(lisp_value_is_unit(a));
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -97,5 +109,7 @@ int main(void)
 
   RUN_TEST(lisp_nil__can_build_a_nil_value);
   RUN_TEST(lisp_unit__can_build_a_unit_value);
+
+  RUN_TEST(lisp_value__can_be_checked);
   return UNITY_END();
 }
