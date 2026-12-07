@@ -25,6 +25,14 @@ static void lisp_integer__can_build_an_integer_literal(void)
   TEST_ASSERT_EQUAL_INT64(INT64_MIN, i.as.integer);
 }
 
+static void lisp_unsigned_integer__can_build_an_uint_literal(void)
+{
+  struct lisp_value_t i = lisp_uint_new(10);
+
+  TEST_ASSERT_EQUAL_UINT8(lisp_tag_uinteger, i.tag);
+  TEST_ASSERT_EQUAL_UINT32(10, i.as.integer);
+}
+
 static void lisp_real__can_build_a_double_literal(void)
 {
   struct lisp_value_t d = lisp_real_new(10.5);
@@ -74,6 +82,8 @@ int main(void)
 {
   UNITY_BEGIN();
   RUN_TEST(lisp_integer__can_build_an_integer_literal);
+  RUN_TEST(lisp_unsigned_integer__can_build_an_uint_literal);
+
   RUN_TEST(lisp_real__can_build_a_double_literal);
   RUN_TEST(lisp_bool__can_build_boolean_values);
 
