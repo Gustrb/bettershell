@@ -34,11 +34,11 @@ static void lisp_unsigned_integer__can_build_an_uint_literal(void)
 
   i = lisp_uint_new(UINT32_MAX);
   TEST_ASSERT_EQUAL_UINT8(lisp_tag_uinteger, i.tag);
-  TEST_ASSERT_EQUAL_UINT32(UINT32_MAX, i.as.integer);
+  TEST_ASSERT_EQUAL_UINT32(UINT32_MAX, i.as.unsigned_integer);
 
   i = lisp_uint_new(0);
   TEST_ASSERT_EQUAL_UINT8(lisp_tag_uinteger, i.tag);
-  TEST_ASSERT_EQUAL_UINT32(0, i.as.integer);
+  TEST_ASSERT_EQUAL_UINT32(0, i.as.unsigned_integer);
 }
 
 static void lisp_real__can_build_a_double_literal(void)
