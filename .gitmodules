@@ -1,3 +1,4 @@
-[submodule "cstdx"]
-	path = cstdx
+[submodule "vendor/cstdx"]
+	path = vendor/cstdx
 	url = git@github.com:Gustrb/cstdx.git
+	branch = feat/slot-allocator

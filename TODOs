@@ -6,7 +6,7 @@ The Lisp examples are checkpoints. Their syntax can evolve as you implement them
 
 0.1 — Runtime from C
 
-[ ] 1.1 Primitive values. Start in src/value.h and src/value.c. Use a
+[x] 1.1 Primitive values. Start in src/value.h and src/value.c. Use a
     tagged union with inline int64_t, double, bool, and uint32_t payloads
     and tag-only nil and unit. Add constructors, type inspection, and
     accessors. Exercise all six types in tests/value.c with make test-value.
