@@ -8,13 +8,13 @@ struct lisp_allocation_header_t {
 
 uint8_t lisp_allocator_init(struct lisp_allocator_t *allocator)
 {
-  uint8_t err = cstdx_slotted_arena_init(&allocator->small);
+  uint8_t err = cstdx_slotted_arena_init_with_slot_size(&allocator->small, LISP_ALLOCATOR_SMALL_SLOT_SIZE);
   if (err != 0)
   {
     return err;
   }
 
-  err = cstdx_slotted_arena_init(&allocator->medium);
+  err = cstdx_slotted_arena_init_with_slot_size(&allocator->medium, LISP_ALLOCATOR_MEDIUM_SLOT_SIZE);
   if (err != 0)
   {
     // TODO: what to do with the error?
@@ -33,7 +33,7 @@ uint8_t lisp_allocator_free(struct lisp_allocator_t *allocator)
     return err;
   }
 
-  return cstdx_slotted_arena_free(&allocator->medium);
+  return cstdx_slotted_arena_free(&allocator->small);
 }
 
 void *lisp_alloc(struct lisp_allocator_t *allocator, enum lisp_alloc_kind_t kind, size_t bytes, size_t alignment)
