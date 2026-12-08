@@ -9,16 +9,25 @@
 #define lisp_tag_uinteger 0x03
 #define lisp_tag_nil      0x04
 #define lisp_tag_unit     0x05
+#define lisp_tag_pair     0x06
+
+struct lisp_pair_t;
 
 struct lisp_value_t {
   uint8_t tag;
 
   union {
-    int64_t  integer;
-    double   real;
-    uint8_t  boolean;
-    uint32_t unsigned_integer;
+    int64_t            integer;
+    double             real;
+    uint8_t            boolean;
+    uint32_t           unsigned_integer;
+    struct lisp_pair_t *pair;
   } as;
+};
+
+struct lisp_pair_t {
+  struct lisp_value_t cdr;
+  struct lisp_value_t car;
 };
 
 static struct lisp_value_t global_nil   = (struct lisp_value_t) {.tag=lisp_tag_nil};
