@@ -6,6 +6,10 @@ OBJDIR  := $(BUILD)/obj
 TESTDIR := $(BUILD)/tests
 LIB     := $(BUILD)/libbettershell.a
 
+CSTDX_DIR   := vendor/cstdx
+CSTDX_BUILD := $(abspath $(BUILD)/cstdx)
+CSTDX_LIB   := $(CSTDX_BUILD)/libcstdx.a
+
 UNITY_DIR := vendor/unity
 UNITY_OBJ := $(BUILD)/vendor/unity.o
 UNITY_FLAGS := -I$(UNITY_DIR) -DUNITY_INCLUDE_DOUBLE
@@ -18,9 +22,9 @@ OBJS      := $(patsubst src/%.c,$(OBJDIR)/%.o,$(SRCS))
 TEST_BINS := $(patsubst tests/%.c,$(TESTDIR)/%,$(TEST_SRCS))
 TESTS     := $(patsubst tests/%.c,test-%,$(TEST_SRCS))
 
-.PHONY: all clean test $(TESTS)
+.PHONY: all clean test check-cstdx $(TESTS)
 
-all: $(LIB)
+all: $(LIB) $(CSTDX_LIB)
 
 $(LIB): $(OBJS)
 	@mkdir -p $(@D)
@@ -35,9 +39,13 @@ $(UNITY_OBJ): $(UNITY_DIR)/unity.c $(UNITY_DIR)/unity.h $(UNITY_DIR)/unity_inter
 	@mkdir -p $(@D)
 	$(CC) $(UNITY_FLAGS) -std=c11 -g -c $< -o $@
 
-$(TESTDIR)/%: tests/%.c $(LIB) $(UNITY_OBJ)
+# Let cstdx track changes to its own sources and headers.
+$(CSTDX_LIB): check-cstdx
+	$(MAKE) -C $(CSTDX_DIR) BUILD="$(CSTDX_BUILD)" all
+
+$(TESTDIR)/%: tests/%.c $(LIB) $(UNITY_OBJ) $(CSTDX_LIB)
 	@mkdir -p $(@D)
-	$(CC) $(TEST_CFLAGS) -MMD -MP -MF $@.d $< $(UNITY_OBJ) $(LIB) -o $@
+	$(CC) $(TEST_CFLAGS) -MMD -MP -MF $@.d $< $(UNITY_OBJ) $(LIB) $(CSTDX_LIB) -o $@
 
 $(TESTS): test-%: $(TESTDIR)/%
 	"$(abspath $<)"
