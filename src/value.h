@@ -2,6 +2,7 @@
 #define LISP_VALUE_H
 
 #include <stdint.h>
+#include <alloc.h>
 
 #define lisp_tag_integer  0x00
 #define lisp_tag_real     0x01
@@ -38,6 +39,8 @@ static struct lisp_value_t global_false = (struct lisp_value_t) {.tag=lisp_tag_b
 #define lisp_integer_new(i) ((struct lisp_value_t){.tag=lisp_tag_integer, .as.integer=i})
 #define lisp_real_new(r)    ((struct lisp_value_t){.tag=lisp_tag_real, .as.real=r})
 #define lisp_uint_new(u)    ((struct lisp_value_t){.tag=lisp_tag_uinteger, .as.unsigned_integer=u})
+
+uint8_t lisp_cons(struct lisp_allocator_t *allocator, struct lisp_value_t car, struct lisp_value_t cdr, struct lisp_value_t *out);
 
 #define lisp_nil()   (global_nil)
 #define lisp_true()  (global_true)

@@ -2,6 +2,7 @@
 #include <alloc.h>
 #include <unity.h>
 #include <unity_internals.h>
+#include <string.h>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -107,6 +108,30 @@ static void test_allocated_pairs_keep_independent_values(void)
   free_allocator(allocator);
 }
 
+static void test_allocation_stores_header_in_slot(void)
+{
+  struct lisp_allocator_t allocator = {0};
+  new_allocator(allocator);
+
+  // A fresh medium arena gives out its first slot at base.
+  uint8_t *slot = allocator.medium.base;
+
+  // Fill the header bytes so a missing write also fails the kind check.
+  memset(slot, 0xA5, sizeof(struct lisp_allocation_header_t));
+
+  void *payload = lisp_alloc(&allocator, LISP_ALLOC_PAIR, 64, 64);
+  TEST_ASSERT_NOT_NULL(payload);
+
+  struct lisp_allocation_header_t header;
+  memcpy(&header, slot, sizeof header);
+
+  TEST_ASSERT_EQUAL_UINT8(LISP_ALLOC_PAIR, header.kind);
+  TEST_ASSERT_EQUAL_UINT(64, header.payload_offset);
+  TEST_ASSERT_EQUAL_PTR(slot + header.payload_offset, payload);
+
+  free_allocator(allocator);
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -116,5 +141,7 @@ int main(void)
   RUN_TEST(test_medium_allocations_are_aligned_and_spaced);
   RUN_TEST(test_allocation_capacity_boundaries);
   RUN_TEST(test_allocated_pairs_keep_independent_values);
+
+  RUN_TEST(test_allocation_stores_header_in_slot);
   return UNITY_END();
 }

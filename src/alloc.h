@@ -17,6 +17,11 @@ enum lisp_alloc_kind_t : uint8_t {
   LISP_ALLOC_PAIR,
 };
 
+struct lisp_allocation_header_t {
+  enum lisp_alloc_kind_t kind;
+  size_t                 payload_offset;
+};
+
 uint8_t lisp_allocator_init(struct lisp_allocator_t *allocator);
 uint8_t lisp_allocator_free(struct lisp_allocator_t *allocator);
 

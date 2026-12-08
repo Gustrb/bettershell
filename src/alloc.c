@@ -1,10 +1,7 @@
 #include <vendor/cstdx/includes/slot_allocator.h>
 #include <alloc.h>
+#include <string.h>
 
-struct lisp_allocation_header_t {
-  enum lisp_alloc_kind_t kind;
-  size_t                 payload_offset;
-};
 
 uint8_t lisp_allocator_init(struct lisp_allocator_t *allocator)
 {
@@ -67,6 +64,7 @@ void *lisp_alloc(struct lisp_allocator_t *allocator, enum lisp_alloc_kind_t kind
 
   header.kind = kind;
   header.payload_offset = offset;
+  memcpy(slot, &header, sizeof header); 
 
   return slot + offset;
 }

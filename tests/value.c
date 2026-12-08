@@ -1,4 +1,5 @@
 #include <value.h>
+#include <alloc.h>
 #include <unity.h>
 #include <unity_internals.h>
 
@@ -102,6 +103,37 @@ static void lisp_value__can_be_checked(void)
   TEST_ASSERT_FALSE(lisp_value_is_unit(a));
 }
 
+static void lisp_value__can_build_a_pair(void)
+{
+  struct lisp_allocator_t a = {0};
+  uint8_t err = lisp_allocator_init(&a);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  struct lisp_value_t tail = {0};
+  err = lisp_cons(&a, lisp_integer_new(10), lisp_nil(), &tail);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  struct lisp_value_t head = {0};
+  err = lisp_cons(&a, lisp_real_new(10.5), tail, &head);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  TEST_ASSERT_TRUE(lisp_value_is_pair(tail));
+  TEST_ASSERT_TRUE(lisp_value_is_pair(head));
+
+  TEST_ASSERT_TRUE(lisp_value_is_integer(tail.as.pair->car));
+  TEST_ASSERT_TRUE(lisp_value_is_nil(tail.as.pair->cdr));
+
+  TEST_ASSERT_TRUE(lisp_value_is_real(head.as.pair->car));
+  TEST_ASSERT_TRUE(lisp_value_is_pair(head.as.pair->cdr));
+
+  TEST_ASSERT_EQUAL_INT64(10, tail.as.pair->car.as.integer);
+  TEST_ASSERT_DOUBLE_WITHIN(0.000001, 10.5, head.as.pair->car.as.real);
+  TEST_ASSERT_EQUAL_PTR(tail.as.pair, head.as.pair->cdr.as.pair);
+
+  err = lisp_allocator_free(&a);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -115,5 +147,6 @@ int main(void)
   RUN_TEST(lisp_unit__can_build_a_unit_value);
 
   RUN_TEST(lisp_value__can_be_checked);
+  RUN_TEST(lisp_value__can_build_a_pair);
   return UNITY_END();
 }
