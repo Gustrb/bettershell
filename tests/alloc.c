@@ -30,7 +30,18 @@ static void test_can_allocate_a_lisp_value(void)
   struct lisp_allocator_t allocator = {0};
   new_allocator(allocator);
   {
+    // Failure conditions
     TEST_ASSERT_NULL(lisp_alloc(&allocator, LISP_ALLOC_PAIR, 0, 0));
+    TEST_ASSERT_NULL(lisp_alloc(&allocator, LISP_ALLOC_PAIR, 0, 32));
+    TEST_ASSERT_NULL(lisp_alloc(&allocator, LISP_ALLOC_PAIR, 32, 5));
+    TEST_ASSERT_NULL(lisp_alloc(&allocator, LISP_ALLOC_PAIR, 32, 0));
+    TEST_ASSERT_NULL(lisp_alloc(&allocator, LISP_ALLOC_PAIR, 32, 5));
+
+    TEST_ASSERT_NULL(lisp_alloc(&allocator, LISP_ALLOC_PAIR, 32, 256));
+    TEST_ASSERT_NULL(lisp_alloc(&allocator, LISP_ALLOC_PAIR, 256, 4));
+
+    struct lisp_value_t *v = lisp_alloc(&allocator, LISP_ALLOC_PAIR, sizeof(struct lisp_pair_t), alignof(struct lisp_value_t));
+    TEST_ASSERT_NOT_NULL(v);
   }
   free_allocator(allocator);
 }
