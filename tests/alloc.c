@@ -65,6 +65,48 @@ static void test_medium_allocations_are_aligned_and_spaced(void)
   free_allocator(allocator);
 }
 
+static void test_allocation_capacity_boundaries(void)
+{
+  struct lisp_allocator_t allocator = {0};
+  new_allocator(allocator);
+
+  TEST_ASSERT_NOT_NULL(lisp_alloc(&allocator, LISP_ALLOC_PAIR, 64, 64));
+  TEST_ASSERT_NULL(lisp_alloc(&allocator, LISP_ALLOC_PAIR, 65, 64));
+  TEST_ASSERT_NULL(lisp_alloc(&allocator, LISP_ALLOC_PAIR, SIZE_MAX, 8));
+  
+  free_allocator(allocator);
+}
+
+static void test_allocated_pairs_keep_independent_values(void)
+{
+  struct lisp_allocator_t allocator = {0};
+  new_allocator(allocator);
+
+  struct lisp_pair_t *first = lisp_alloc(&allocator, LISP_ALLOC_PAIR, sizeof *first, alignof(struct lisp_pair_t));
+  TEST_ASSERT_NOT_NULL(first);
+
+  first->car = lisp_integer_new(42);
+  first->cdr = lisp_nil();
+
+  struct lisp_pair_t *second = lisp_alloc(&allocator, LISP_ALLOC_PAIR, sizeof *first, alignof(struct lisp_pair_t));
+  TEST_ASSERT_NOT_NULL(second);
+  TEST_ASSERT_TRUE(first != second);
+
+  second->car = lisp_integer_new(99);
+  second->cdr = lisp_integer_new(7);
+
+  TEST_ASSERT_TRUE(lisp_value_is_integer(first->car));
+  TEST_ASSERT_EQUAL_INT64(42, first->car.as.integer);
+  TEST_ASSERT_TRUE(lisp_value_is_nil(first->cdr));
+
+  TEST_ASSERT_TRUE(lisp_value_is_integer(second->car));
+  TEST_ASSERT_EQUAL_INT64(99, second->car.as.integer);
+  TEST_ASSERT_TRUE(lisp_value_is_integer(second->cdr));
+  TEST_ASSERT_EQUAL_INT64(7, second->cdr.as.integer);
+
+  free_allocator(allocator);
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -72,5 +114,7 @@ int main(void)
   RUN_TEST(test_can_allocate_a_lisp_value);
 
   RUN_TEST(test_medium_allocations_are_aligned_and_spaced);
+  RUN_TEST(test_allocation_capacity_boundaries);
+  RUN_TEST(test_allocated_pairs_keep_independent_values);
   return UNITY_END();
 }

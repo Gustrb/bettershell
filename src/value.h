@@ -52,6 +52,7 @@ static struct lisp_value_t global_false = (struct lisp_value_t) {.tag=lisp_tag_b
 #define lisp_value_is_uinteger(v) (__lisp_value_is(v, lisp_tag_uinteger))
 #define lisp_value_is_nil(v)      (__lisp_value_is(v, lisp_tag_nil))
 #define lisp_value_is_unit(v)     (__lisp_value_is(v, lisp_tag_unit))
+#define lisp_value_is_pair(v)     (__lisp_value_is(v, lisp_tag_pair))
 
 
 #endif
