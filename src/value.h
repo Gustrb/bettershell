@@ -47,6 +47,9 @@ uint8_t lisp_cons(struct lisp_allocator_t *allocator, struct lisp_value_t car, s
 uint8_t lisp_car(struct lisp_value_t v, struct lisp_value_t *out);
 uint8_t lisp_cdr(struct lisp_value_t v, struct lisp_value_t *out);
 
+uint8_t lisp_set_car(struct lisp_value_t pair, struct lisp_value_t car);
+uint8_t lisp_set_cdr(struct lisp_value_t pair, struct lisp_value_t cdr);
+
 #define lisp_nil()   (global_nil)
 #define lisp_true()  (global_true)
 #define lisp_false() (global_false)
