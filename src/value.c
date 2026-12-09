@@ -13,3 +13,25 @@ uint8_t lisp_cons(struct lisp_allocator_t *allocator, struct lisp_value_t car, s
   return 0;
 }
 
+uint8_t lisp_car(struct lisp_value_t v, struct lisp_value_t *out)
+{
+  if (!lisp_value_is_pair(v))
+  {
+    return LISP_ERROR_TYPE_MISMATCH;
+  }
+
+  *out = v.as.pair->car;
+  return 0;
+}
+
+uint8_t lisp_cdr(struct lisp_value_t v, struct lisp_value_t *out)
+{  
+  if (!lisp_value_is_pair(v))
+  {
+    return LISP_ERROR_TYPE_MISMATCH;
+  }
+
+  *out = v.as.pair->cdr;
+  return 0;
+}
+

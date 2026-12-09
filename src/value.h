@@ -40,7 +40,12 @@ static struct lisp_value_t global_false = (struct lisp_value_t) {.tag=lisp_tag_b
 #define lisp_real_new(r)    ((struct lisp_value_t){.tag=lisp_tag_real, .as.real=r})
 #define lisp_uint_new(u)    ((struct lisp_value_t){.tag=lisp_tag_uinteger, .as.unsigned_integer=u})
 
+#define LISP_ERROR_TYPE_MISMATCH 1
+
 uint8_t lisp_cons(struct lisp_allocator_t *allocator, struct lisp_value_t car, struct lisp_value_t cdr, struct lisp_value_t *out);
+
+uint8_t lisp_car(struct lisp_value_t v, struct lisp_value_t *out);
+uint8_t lisp_cdr(struct lisp_value_t v, struct lisp_value_t *out);
 
 #define lisp_nil()   (global_nil)
 #define lisp_true()  (global_true)
