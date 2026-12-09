@@ -134,6 +134,87 @@ static void lisp_value__can_build_a_pair(void)
   TEST_ASSERT_EQUAL_UINT8(0, err);
 }
 
+static void lisp_pair__can_call_car_and_cadr(void)
+{
+  struct lisp_allocator_t a = {0};
+  uint8_t err = lisp_allocator_init(&a);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  struct lisp_value_t tail = {0};
+  err = lisp_cons(&a, lisp_integer_new(10), lisp_nil(), &tail);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  struct lisp_value_t head = {0};
+  err = lisp_cons(&a, lisp_real_new(10.5), tail, &head);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  struct lisp_value_t car = {0};
+  err = lisp_car(head, &car);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  struct lisp_value_t cdr = {0};
+  err = lisp_cdr(head, &cdr);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  TEST_ASSERT_TRUE(lisp_value_is_real(car));
+  TEST_ASSERT_TRUE(lisp_value_is_pair(cdr));
+
+  err = lisp_car(tail, &car);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  err = lisp_cdr(tail, &cdr);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  TEST_ASSERT_TRUE(lisp_value_is_integer(car));
+  TEST_ASSERT_TRUE(lisp_value_is_nil(cdr));
+  
+  err = lisp_allocator_free(&a);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+}
+
+static void lisp_pair__car_and_cdr_fail_on_non_pair_values(void)
+{
+  struct lisp_allocator_t a = {0};
+  uint8_t err = lisp_allocator_init(&a);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  struct lisp_value_t aux = {0};
+  err = lisp_car(lisp_integer_new(10), &aux);
+  TEST_ASSERT_EQUAL_UINT8(LISP_ERROR_TYPE_MISMATCH, err);
+
+  err = lisp_cdr(lisp_integer_new(10), &aux);
+  TEST_ASSERT_EQUAL_UINT8(LISP_ERROR_TYPE_MISMATCH, err);
+
+  err = lisp_allocator_free(&a);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+}
+
+static void lisp_pair__mutating_a_pair_is_visible_through_its_copy(void)
+{
+  struct lisp_allocator_t a = {0};
+  uint8_t err = lisp_allocator_init(&a);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  struct lisp_value_t original = {0};
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_cons(&a, lisp_integer_new(42), lisp_nil(), &original));
+
+  struct lisp_value_t copy = original;
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_set_car(copy, lisp_integer_new(99)));
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_set_cdr(copy, lisp_integer_new(7)));
+
+  struct lisp_value_t aux = {0};
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_car(original, &aux));
+  TEST_ASSERT_TRUE(lisp_value_is_integer(aux));
+  TEST_ASSERT_EQUAL_INT64(99, aux.as.integer);
+
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_cdr(original, &aux));
+  TEST_ASSERT_TRUE(lisp_value_is_integer(aux));
+  TEST_ASSERT_EQUAL_INT64(7, aux.as.integer);
+  
+  err = lisp_allocator_free(&a);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -148,5 +229,9 @@ int main(void)
 
   RUN_TEST(lisp_value__can_be_checked);
   RUN_TEST(lisp_value__can_build_a_pair);
+
+  RUN_TEST(lisp_pair__can_call_car_and_cadr);
+  RUN_TEST(lisp_pair__car_and_cdr_fail_on_non_pair_values);
+  RUN_TEST(lisp_pair__mutating_a_pair_is_visible_through_its_copy);
   return UNITY_END();
 }
