@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <alloc.h>
+#include <vendor/cstdx/includes/string_view.h>
 
 #define lisp_tag_integer  0x00
 #define lisp_tag_real     0x01
@@ -11,8 +12,13 @@
 #define lisp_tag_nil      0x04
 #define lisp_tag_unit     0x05
 #define lisp_tag_pair     0x06
+#define lisp_tag_string   0x07
 
 struct lisp_pair_t;
+
+struct lisp_string_t {
+  cstdx_string_view_t sv;
+};
 
 struct lisp_value_t {
   uint8_t tag;
@@ -22,7 +28,9 @@ struct lisp_value_t {
     double             real;
     uint8_t            boolean;
     uint32_t           unsigned_integer;
-    struct lisp_pair_t *pair;
+
+    struct lisp_pair_t   *pair;
+    struct lisp_string_t *string;
   } as;
 };
 
@@ -50,6 +58,7 @@ uint8_t lisp_cdr(struct lisp_value_t v, struct lisp_value_t *out);
 uint8_t lisp_set_car(struct lisp_value_t pair, struct lisp_value_t car);
 uint8_t lisp_set_cdr(struct lisp_value_t pair, struct lisp_value_t cdr);
 
+
 #define lisp_nil()   (global_nil)
 #define lisp_true()  (global_true)
 #define lisp_false() (global_false)
@@ -64,6 +73,7 @@ uint8_t lisp_set_cdr(struct lisp_value_t pair, struct lisp_value_t cdr);
 #define lisp_value_is_nil(v)      (__lisp_value_is(v, lisp_tag_nil))
 #define lisp_value_is_unit(v)     (__lisp_value_is(v, lisp_tag_unit))
 #define lisp_value_is_pair(v)     (__lisp_value_is(v, lisp_tag_pair))
+#define lisp_value_is_string(v)   (__lisp_value_is(v, lisp_tag_string))
 
 
 #endif
