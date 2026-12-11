@@ -132,6 +132,45 @@ static void test_allocation_stores_header_in_slot(void)
   free_allocator(allocator);
 }
 
+static void assert_free_sized_reuses_only_the_released_slot(size_t bytes,
+                                                              size_t alignment)
+{
+  struct lisp_allocator_t allocator = {0};
+  new_allocator(allocator);
+
+  uint8_t *first = lisp_alloc(&allocator, LISP_ALLOC_BYTES, bytes, alignment);
+  uint8_t *neighbor = lisp_alloc(&allocator, LISP_ALLOC_BYTES, bytes, alignment);
+  TEST_ASSERT_NOT_NULL(first);
+  TEST_ASSERT_NOT_NULL(neighbor);
+  TEST_ASSERT_TRUE(first != neighbor);
+  neighbor[0] = 0x5A;
+
+  uintptr_t released_address = (uintptr_t)first;
+  lisp_free_sized(&allocator, first, bytes, alignment);
+
+  void *reused = lisp_alloc(&allocator, LISP_ALLOC_BYTES, bytes, alignment);
+  TEST_ASSERT_EQUAL_PTR((void *)released_address, reused);
+
+  uint8_t *next = lisp_alloc(&allocator, LISP_ALLOC_BYTES, bytes, alignment);
+  TEST_ASSERT_NOT_NULL(next);
+  TEST_ASSERT_TRUE(next != reused);
+  TEST_ASSERT_TRUE(next != neighbor);
+  next[0] = 0xA5;
+  TEST_ASSERT_EQUAL_UINT8(0x5A, neighbor[0]);
+
+  free_allocator(allocator);
+}
+
+static void test_free_sized_reuses_a_small_slot(void)
+{
+  assert_free_sized_reuses_only_the_released_slot(1, 32);
+}
+
+static void test_free_sized_reuses_a_medium_slot(void)
+{
+  assert_free_sized_reuses_only_the_released_slot(64, 64);
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -143,5 +182,7 @@ int main(void)
   RUN_TEST(test_allocated_pairs_keep_independent_values);
 
   RUN_TEST(test_allocation_stores_header_in_slot);
+  RUN_TEST(test_free_sized_reuses_a_small_slot);
+  RUN_TEST(test_free_sized_reuses_a_medium_slot);
   return UNITY_END();
 }

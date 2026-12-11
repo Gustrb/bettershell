@@ -12,7 +12,7 @@ The Lisp examples are checkpoints. Their syntax can evolve as you implement them
     accessors. Exercise all six types in tests/value.c with make test-value.
     Check INT64_MIN, INT64_MAX, a non-ASCII character, and distinct tags
     for false, nil, and unit. These operations require no heap allocation.
-[ ] 1.2 Managed slots. Build one aligned 256 KiB mmap-backed arena first.
+[x] 1.2 Managed slots. Build one aligned 256 KiB mmap-backed arena first.
     Test alignment, slot reuse, and address-to-arena lookup. Then add
     power-of-two size classes and a dedicated path for large allocations.
     Use one allocator for objects and payloads, with a descriptor header
