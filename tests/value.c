@@ -1,3 +1,5 @@
+#include "vendor/cstdx/includes/string_view.h"
+#include <string.h>
 #include <value.h>
 #include <alloc.h>
 #include <unity.h>
@@ -215,6 +217,76 @@ static void lisp_pair__mutating_a_pair_is_visible_through_its_copy(void)
   TEST_ASSERT_EQUAL_UINT8(0, err);
 }
 
+static void lisp_string__string_copies_source_bytes(void)
+{  
+  struct lisp_allocator_t a = {0};
+  uint8_t err = lisp_allocator_init(&a);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+
+  char source[] = { 'a',  '\0', 'i' };
+  const char expected[] = { 'a',  '\0', 'i' };
+  cstdx_string_view_t sv = {
+    .base = source,
+    .len = sizeof(source),
+  };
+
+  struct lisp_value_t v = lisp_nil();
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_string(&a, sv, &v));
+  TEST_ASSERT_TRUE(lisp_value_is_string(v));
+  TEST_ASSERT_NOT_NULL(v.as.string);
+
+  memset(source, 'x', sizeof(source));
+
+  cstdx_string_view_t actual = v.as.string->sv;
+  TEST_ASSERT_EQUAL_UINT64(sizeof(expected), actual.len);
+  TEST_ASSERT_NOT_NULL(actual.base);
+  TEST_ASSERT_EQUAL_MEMORY(expected, actual.base, sizeof expected);
+
+  err = lisp_allocator_free(&a);
+  TEST_ASSERT_EQUAL_UINT8(0, err);
+}
+
+static void lisp_string__accepts_empty_input(void)
+{
+  struct lisp_allocator_t a = {0};
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_init(&a));
+
+  cstdx_string_view_t input = { .base = "", .len = 0 };
+  struct lisp_value_t out = lisp_nil();
+
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_string(&a, input, &out));
+  TEST_ASSERT_TRUE(lisp_value_is_string(out));
+  TEST_ASSERT_NOT_NULL(out.as.string);
+  TEST_ASSERT_EQUAL_UINT64(0, out.as.string->sv.len);
+
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_free(&a));
+}
+
+static void lisp_string__oversized_input_releases_descriptor(void)
+{
+  struct lisp_allocator_t a = {0};
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_init(&a));
+
+  uint8_t small_before[sizeof a.small.occupied_bitmap];
+  uint8_t medium_before[sizeof a.medium.occupied_bitmap];
+  memcpy(small_before, a.small.occupied_bitmap, sizeof small_before);
+  memcpy(medium_before, a.medium.occupied_bitmap, sizeof medium_before);
+
+  char source[LISP_ALLOCATOR_MEDIUM_SLOT_SIZE + 1] = {0};
+  cstdx_string_view_t input = { .base = source, .len = sizeof source };
+  struct lisp_value_t out = lisp_integer_new(42);
+
+  TEST_ASSERT_TRUE(lisp_string(&a, input, &out) != 0);
+  TEST_ASSERT_TRUE(lisp_value_is_integer(out));
+  TEST_ASSERT_EQUAL_INT64(42, out.as.integer);
+
+  TEST_ASSERT_EQUAL_MEMORY(small_before, a.small.occupied_bitmap,
+                           sizeof small_before);
+  TEST_ASSERT_EQUAL_MEMORY(medium_before, a.medium.occupied_bitmap,
+                           sizeof medium_before);
+
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_free(&a));
+}
 int main(void)
 {
   UNITY_BEGIN();
@@ -233,5 +305,8 @@ int main(void)
   RUN_TEST(lisp_pair__can_call_car_and_cadr);
   RUN_TEST(lisp_pair__car_and_cdr_fail_on_non_pair_values);
   RUN_TEST(lisp_pair__mutating_a_pair_is_visible_through_its_copy);
+  RUN_TEST(lisp_string__string_copies_source_bytes);
+  RUN_TEST(lisp_string__accepts_empty_input);
+  RUN_TEST(lisp_string__oversized_input_releases_descriptor);
   return UNITY_END();
 }

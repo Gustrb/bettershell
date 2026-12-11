@@ -1,3 +1,5 @@
+#include <stddef.h>
+#include <stdint.h>
 #include <vendor/cstdx/includes/slot_allocator.h>
 #include <alloc.h>
 #include <string.h>
@@ -33,6 +35,8 @@ uint8_t lisp_allocator_free(struct lisp_allocator_t *allocator)
   return cstdx_slotted_arena_free(&allocator->small);
 }
 
+#define lisp_offset_of(alignment) (((sizeof(struct lisp_allocation_header_t) + alignment - 1) / alignment) * alignment)
+
 void *lisp_alloc(struct lisp_allocator_t *allocator, enum lisp_alloc_kind_t kind, size_t bytes, size_t alignment)
 {
   if (bytes == 0 || alignment == 0 || alignment > 64 || (alignment & (alignment - 1)) != 0)
@@ -40,7 +44,7 @@ void *lisp_alloc(struct lisp_allocator_t *allocator, enum lisp_alloc_kind_t kind
     return NULL;
   }
 
-  size_t offset = ((sizeof(struct lisp_allocation_header_t) + alignment - 1) / alignment) * alignment;
+  size_t offset = lisp_offset_of(alignment);
 
   if (offset > 128 || bytes > 128 - offset)
   {
@@ -67,4 +71,18 @@ void *lisp_alloc(struct lisp_allocator_t *allocator, enum lisp_alloc_kind_t kind
   memcpy(slot, &header, sizeof header); 
 
   return slot + offset;
+}
+
+void lisp_free_sized(struct lisp_allocator_t *allocator, void *payload, size_t bytes, size_t alignment)
+{
+  size_t offset = lisp_offset_of(alignment);
+  size_t total = offset + bytes;
+  struct cstdx_slotted_arena_t *arena = &allocator->small;
+  if (total > 64)
+  {
+    arena = &allocator->medium;
+  }
+
+  uint8_t *slot = (uint8_t *)payload - offset;
+  cstdx_slotted_arena_free_slot(arena, slot);
 }
