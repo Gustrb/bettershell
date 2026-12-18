@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <alloc.h>
 #include <vendor/cstdx/includes/string_view.h>
+#include <vendor/cstdx/includes/hashmap.h>
+#include <vendor/cstdx/includes/page_allocator.h>
 
 #define lisp_tag_integer  0x00
 #define lisp_tag_real     0x01
@@ -13,11 +15,16 @@
 #define lisp_tag_unit     0x05
 #define lisp_tag_pair     0x06
 #define lisp_tag_string   0x07
+#define lisp_tag_symbol   0x08
 
 struct lisp_pair_t;
 
 struct lisp_string_t {
   cstdx_string_view_t sv;
+};
+
+struct lisp_symbol_t {
+  struct lisp_string_t *name;
 };
 
 struct lisp_value_t {
@@ -31,12 +38,18 @@ struct lisp_value_t {
 
     struct lisp_pair_t   *pair;
     struct lisp_string_t *string;
+    struct lisp_symbol_t *symbol;
   } as;
 };
 
 struct lisp_pair_t {
   struct lisp_value_t cdr;
   struct lisp_value_t car;
+};
+
+struct lisp_symbol_table_t {
+  struct cstdx_page_block_t page_block;
+  struct cstdx_hashmap_t map;
 };
 
 static struct lisp_value_t global_nil   = (struct lisp_value_t) {.tag=lisp_tag_nil};
@@ -60,6 +73,11 @@ uint8_t lisp_set_cdr(struct lisp_value_t pair, struct lisp_value_t cdr);
 
 uint8_t lisp_string(struct lisp_allocator_t *allocator, cstdx_string_view_t view, struct lisp_value_t *out);
 
+uint8_t lisp_symbol_table_init(struct lisp_symbol_table_t *table);
+uint8_t lisp_symbol_table_free(struct lisp_symbol_table_t *table);
+
+uint8_t lisp_intern(struct lisp_allocator_t *allocator, struct lisp_symbol_table_t *table, cstdx_string_view_t name, struct lisp_value_t *out);
+
 #define lisp_nil()   (global_nil)
 #define lisp_true()  (global_true)
 #define lisp_false() (global_false)
@@ -75,6 +93,7 @@ uint8_t lisp_string(struct lisp_allocator_t *allocator, cstdx_string_view_t view
 #define lisp_value_is_unit(v)     (__lisp_value_is(v, lisp_tag_unit))
 #define lisp_value_is_pair(v)     (__lisp_value_is(v, lisp_tag_pair))
 #define lisp_value_is_string(v)   (__lisp_value_is(v, lisp_tag_string))
+#define lisp_value_is_symbol(v)   (__lisp_value_is(v, lisp_tag_symbol))
 
 
 #endif
