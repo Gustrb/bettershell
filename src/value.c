@@ -1,5 +1,9 @@
 #include "alloc.h"
+#include "includes/hashmap.h"
+#include "includes/page_allocator.h"
+#include "includes/string_view.h"
 #include <string.h>
+#include <assert.h>
 #include <value.h>
 
 #define lisp_pair_get_field(target, field, o) \
@@ -78,5 +82,92 @@ uint8_t lisp_string(struct lisp_allocator_t *allocator, cstdx_string_view_t view
   *string = (struct lisp_string_t){ .sv.base = base, .sv.len = view.len };
   *out  = (struct lisp_value_t){ .tag = lisp_tag_string, .as.string = string };
 
+  return 0;
+}
+
+#define SYMBOL_TABLE_SIZE 1024
+
+static uint8_t lisp_symbol_new(struct lisp_allocator_t *allocator, cstdx_string_view_t name, struct lisp_value_t *out)
+{
+  struct lisp_symbol_t *symbol = lisp_alloc(allocator, LISP_ALLOC_SYMBOL, sizeof *symbol, alignof(struct lisp_symbol_t));
+  if (symbol == NULL)
+  {
+    return 1;
+  }
+
+  struct lisp_value_t name_value;
+  uint8_t err = lisp_string(allocator, name, &name_value);
+  if (err != 0)
+  {
+    lisp_free_sized(allocator, symbol, sizeof *symbol, alignof(struct lisp_symbol_t));
+    return err;
+  }
+
+  symbol->name = name_value.as.string;
+  *out = (struct lisp_value_t){
+    .tag = lisp_tag_symbol,
+    .as.symbol = symbol,
+  };
+  
+  return 0;
+}
+
+uint8_t lisp_symbol_table_init(struct lisp_symbol_table_t *table)
+{
+  size_t size = sizeof(struct cstdx_hash_bucket_t) * SYMBOL_TABLE_SIZE;
+  uint8_t err = cstdx_page_alloc(&table->page_block, size);
+  if (err != 0) return err;
+
+  struct cstdx_hash_bucket_t *buckets = (struct cstdx_hash_bucket_t *) table->page_block.base;
+
+  err = cstdx_hash_map_init(&table->map, buckets, SYMBOL_TABLE_SIZE);
+  if (err != 0) return err;
+
+  return 0;
+}
+
+uint8_t lisp_symbol_table_free(struct lisp_symbol_table_t *table)
+{
+  if (table->page_block.base != NULL)
+  {
+    return cstdx_page_free(&table->page_block);
+  }
+
+  return 0;
+}
+
+uint8_t lisp_intern(struct lisp_allocator_t *allocator, struct lisp_symbol_table_t *table, cstdx_string_view_t name, struct lisp_value_t *out)
+{
+  void *existing;
+  if (cstdx_hash_map_get(&table->map, name, &existing))
+  {
+    *out = (struct lisp_value_t){
+      .tag = lisp_tag_symbol,
+      .as.symbol = existing,
+    };
+    return 0;
+  }
+
+  if (table->map.count >= table->map.capacity)
+  {
+    // TODO: Report this issue properly
+    //       this just means the table is full. For now the size is going to be fixed, but in the future we need to ask for a new
+    //       page and re-hash everything, maybe incrementally (as go does)
+    return 1;
+  }
+
+  struct lisp_value_t symbol = {0};
+  uint8_t err = lisp_symbol_new(allocator, name, &symbol);
+  if (err != 0)
+  {
+    return err;
+  }
+
+  enum cstdx_hashmap_put_result_t result = cstdx_hash_map_put(
+      &table->map, symbol.as.symbol->name->sv, symbol.as.symbol);
+
+  assert(result == CSTDX_HASH_INSERTED);
+
+  *out = symbol;
   return 0;
 }

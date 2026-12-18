@@ -1,5 +1,6 @@
 #include "vendor/cstdx/includes/string_view.h"
 #include <string.h>
+#include <stdio.h>
 #include <value.h>
 #include <alloc.h>
 #include <unity.h>
@@ -287,6 +288,125 @@ static void lisp_string__oversized_input_releases_descriptor(void)
 
   TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_free(&a));
 }
+static void lisp_symbol__interns_equal_names_once(void)
+{
+  struct lisp_allocator_t allocator = {0};
+  struct lisp_symbol_table_t table = {0};
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_init(&allocator));
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_symbol_table_init(&table));
+
+  char source[] = "foo";
+  char duplicate[] = "foo";
+  struct lisp_value_t first = lisp_nil();
+  struct lisp_value_t second = lisp_nil();
+  struct lisp_value_t different = lisp_nil();
+
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_intern(&allocator, &table,
+      cstdx_string_view_from_cstr(source), &first));
+  TEST_ASSERT_TRUE(lisp_value_is_symbol(first));
+  TEST_ASSERT_NOT_NULL(first.as.symbol);
+  TEST_ASSERT_NOT_NULL(first.as.symbol->name);
+  memset(source, 'x', sizeof source - 1);
+
+  uint8_t before[sizeof allocator.small.occupied_bitmap];
+  memcpy(before, allocator.small.occupied_bitmap, sizeof before);
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_intern(&allocator, &table,
+      cstdx_string_view_from_cstr(duplicate), &second));
+  TEST_ASSERT_TRUE(lisp_value_is_symbol(second));
+  TEST_ASSERT_EQUAL_PTR(first.as.symbol, second.as.symbol);
+  TEST_ASSERT_EQUAL_size_t(1, table.map.count);
+  TEST_ASSERT_EQUAL_MEMORY(before, allocator.small.occupied_bitmap, sizeof before);
+
+  cstdx_string_view_t actual = first.as.symbol->name->sv;
+  TEST_ASSERT_EQUAL_UINT64(3, actual.len);
+  TEST_ASSERT_EQUAL_MEMORY("foo", actual.base, 3);
+
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_intern(&allocator, &table,
+      cstdx_string_view_from_cstr("bar"), &different));
+  TEST_ASSERT_TRUE(lisp_value_is_symbol(different));
+  TEST_ASSERT_TRUE(first.as.symbol != different.as.symbol);
+  TEST_ASSERT_EQUAL_size_t(2, table.map.count);
+
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_symbol_table_free(&table));
+  TEST_ASSERT_NULL(table.page_block.base);
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_free(&allocator));
+}
+
+static void lisp_symbol__failed_intern_preserves_allocator_and_table(void)
+{
+  struct lisp_allocator_t allocator = {0};
+  struct lisp_symbol_table_t table = {0};
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_init(&allocator));
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_symbol_table_init(&table));
+
+  uint8_t small_before[sizeof allocator.small.occupied_bitmap];
+  uint8_t medium_before[sizeof allocator.medium.occupied_bitmap];
+  memcpy(small_before, allocator.small.occupied_bitmap, sizeof small_before);
+  memcpy(medium_before, allocator.medium.occupied_bitmap, sizeof medium_before);
+
+  char source[LISP_ALLOCATOR_MEDIUM_SLOT_SIZE + 1] = {0};
+  cstdx_string_view_t name = { .base = source, .len = sizeof source };
+  struct lisp_value_t out = lisp_integer_new(42);
+
+  TEST_ASSERT_TRUE(lisp_intern(&allocator, &table, name, &out) != 0);
+  TEST_ASSERT_TRUE(lisp_value_is_integer(out));
+  TEST_ASSERT_EQUAL_INT64(42, out.as.integer);
+  TEST_ASSERT_EQUAL_size_t(0, table.map.count);
+  TEST_ASSERT_EQUAL_MEMORY(small_before, allocator.small.occupied_bitmap,
+                           sizeof small_before);
+  TEST_ASSERT_EQUAL_MEMORY(medium_before, allocator.medium.occupied_bitmap,
+                           sizeof medium_before);
+
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_symbol_table_free(&table));
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_free(&allocator));
+}
+
+static void lisp_symbol__full_table_still_resolves_existing_symbols(void)
+{
+  struct lisp_allocator_t allocator = {0};
+  struct lisp_symbol_table_t table = {0};
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_init(&allocator));
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_symbol_table_init(&table));
+
+  struct lisp_value_t first;
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_intern(&allocator, &table,
+      cstdx_string_view_from_cstr("foo"), &first));
+  TEST_ASSERT_TRUE(lisp_value_is_symbol(first));
+
+  for (size_t i = 1; i < table.map.capacity; ++i)
+  {
+    char name[32];
+    snprintf(name, sizeof name, "%zu", i);
+    struct lisp_value_t out;
+    TEST_ASSERT_EQUAL_UINT8(0, lisp_intern(&allocator, &table,
+        cstdx_string_view_from_cstr(name), &out));
+  }
+  TEST_ASSERT_EQUAL_size_t(table.map.capacity, table.map.count);
+
+  uint8_t small_before[sizeof allocator.small.occupied_bitmap];
+  uint8_t medium_before[sizeof allocator.medium.occupied_bitmap];
+  memcpy(small_before, allocator.small.occupied_bitmap, sizeof small_before);
+  memcpy(medium_before, allocator.medium.occupied_bitmap, sizeof medium_before);
+
+  struct lisp_value_t out = lisp_nil();
+  TEST_ASSERT_TRUE(lisp_intern(&allocator, &table,
+      cstdx_string_view_from_cstr("missing"), &out) != 0);
+  TEST_ASSERT_TRUE(lisp_value_is_nil(out));
+
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_intern(&allocator, &table,
+      cstdx_string_view_from_cstr("foo"), &out));
+  TEST_ASSERT_TRUE(lisp_value_is_symbol(out));
+  TEST_ASSERT_EQUAL_PTR(first.as.symbol, out.as.symbol);
+  TEST_ASSERT_EQUAL_size_t(table.map.capacity, table.map.count);
+  TEST_ASSERT_EQUAL_MEMORY(small_before, allocator.small.occupied_bitmap,
+                           sizeof small_before);
+  TEST_ASSERT_EQUAL_MEMORY(medium_before, allocator.medium.occupied_bitmap,
+                           sizeof medium_before);
+
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_symbol_table_free(&table));
+  TEST_ASSERT_EQUAL_UINT8(0, lisp_allocator_free(&allocator));
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -308,5 +428,8 @@ int main(void)
   RUN_TEST(lisp_string__string_copies_source_bytes);
   RUN_TEST(lisp_string__accepts_empty_input);
   RUN_TEST(lisp_string__oversized_input_releases_descriptor);
+  RUN_TEST(lisp_symbol__interns_equal_names_once);
+  RUN_TEST(lisp_symbol__failed_intern_preserves_allocator_and_table);
+  RUN_TEST(lisp_symbol__full_table_still_resolves_existing_symbols);
   return UNITY_END();
 }

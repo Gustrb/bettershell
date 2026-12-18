@@ -1,6 +1,6 @@
 CC      := clang
 AR      := ar
-CFLAGS  := -I. -Isrc -std=c23 -Wall -Werror -Wextra -pedantic -g
+CFLAGS  := -I. -Isrc -Ivendor/cstdx -std=c23 -Wall -Werror -Wextra -pedantic -g
 BUILD   := build
 OBJDIR  := $(BUILD)/obj
 TESTDIR := $(BUILD)/tests

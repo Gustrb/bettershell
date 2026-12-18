@@ -1,5 +1,6 @@
 -I.
 -Isrc
+-Ivendor/cstdx
 -Ivendor/unity
 -std=c23
 -Wall

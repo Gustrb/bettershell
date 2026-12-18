@@ -16,6 +16,7 @@ struct lisp_allocator_t {
 enum lisp_alloc_kind_t : uint8_t {
   LISP_ALLOC_PAIR,
   LISP_ALLOC_STRING,
+  LISP_ALLOC_SYMBOL,
   LISP_ALLOC_BYTES,
 };
 
